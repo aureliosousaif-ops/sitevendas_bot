@@ -45,7 +45,8 @@ def database_from_url(url: str) -> dict:
         raise ImproperlyConfigured("DATABASE_URL deve ser mysql://user:senha@host:porta/banco (ou postgres://...)")
     engine, default_port = engines[parts.scheme]
     config = {
-        "ENGINE": f"django.db.backends.{engine}",
+        # MySQL usa o backend do projeto (core.mysql_backend), compatível também com TiDB.
+        "ENGINE": "core.mysql_backend" if engine == "mysql" else f"django.db.backends.{engine}",
         "NAME": unquote(parts.path.lstrip("/")),
         "USER": unquote(parts.username or ""),
         "PASSWORD": unquote(parts.password or ""),
@@ -137,7 +138,7 @@ TEMPLATES = [
 
 DATABASES = {"default": database_from_url(env("DATABASE_URL"))}
 # Desenvolvimento (DEBUG=True) usa SQLite; produção (DEBUG=False) só sobe com MySQL.
-if not DEBUG and DATABASES["default"]["ENGINE"] != "django.db.backends.mysql":
+if not DEBUG and DATABASES["default"]["ENGINE"] != "core.mysql_backend":
     raise ImproperlyConfigured("Em produção (DEBUG=False) defina DATABASE_URL=mysql://usuario:senha@host:3306/banco.")
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

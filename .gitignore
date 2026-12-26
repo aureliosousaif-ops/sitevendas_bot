@@ -6,3 +6,5 @@ Thumbs.db
 .env.*
 !.env.example
 *.sqlite3
+
+CHAVES-PRODUCAO.txt

@@ -20,7 +20,7 @@ dark background #09090D, neon crowns, hearts and chains, high detail anime illus
 | `nickzinha-bust-v3.webp` | Chamada final e telas | `waving hello, cheerful, bust shot, looking at viewer` | 10:11 (540×594) |
 | `nickzinha-avatar-v2.webp` | Avatar no chat e na logo | `face close-up, smiling, centered, circular crop friendly` | 1:1 (256×256) |
 | `nickzinha-face-v2.webp` | Rosto em mensagens de aviso | `face close-up, gentle smile, slight head tilt` | 1:1 (400×400) |
-| `nickzinha-erro.webp` | Imagem de compartilhamento (redes sociais) | `waving, banner composition, character on the right, empty space on the left` | 16:9 (1600×900) |
+| `../art/erro.webp` (substitui a antiga "comando inválido") | Páginas de erro e 404 | `waving, banner composition, character on the right, empty space on the left` | 16:9 (1600×900) |
 
 Evite no prompt: texto, logotipos, marcas d'água, fundo claro.
 

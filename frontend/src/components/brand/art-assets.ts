@@ -6,7 +6,6 @@ import { media } from "@/lib/format";
  */
 export const ART = {
   ogHome: { src: "/art/og-home.jpg", w: 1200, h: 630 },
-  introEmblem: { src: "/art/intro-emblem.webp", w: 512, h: 512 },
 } as const;
 
 /** Capa própria por bot (16:10). Bot novo sem capa cai na imagem cadastrada ou na mascote. */

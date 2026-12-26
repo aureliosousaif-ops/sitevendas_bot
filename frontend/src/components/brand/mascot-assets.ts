@@ -7,5 +7,5 @@ export const MASCOT = {
   bust: { src: "/mascot/nickzinha-bust-v3.webp", w: 540, h: 594 },
   face: { src: "/mascot/nickzinha-face-v2.webp", w: 400, h: 400 },
   avatar: { src: "/mascot/nickzinha-avatar-v2.webp", w: 256, h: 256 },
-  erro: { src: "/mascot/nickzinha-erro.webp", w: 1600, h: 900 },
+  erro: { src: "/art/erro.webp", w: 1600, h: 900 },
 } as const;

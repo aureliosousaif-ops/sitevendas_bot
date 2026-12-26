@@ -20,6 +20,14 @@ mysql://USUARIO:SENHA@HOST:3306/NOME_DO_BANCO
 
 Se a senha tiver `@`, `:`, `/` ou `#`, troque por `%40`, `%3A`, `%2F` e `%23`.
 
+**Banco fora da Cube** (outro provedor): use o endereço público que ele der e acrescente `?ssl=true` no final, para a conexão ir cifrada pela internet:
+
+```
+mysql://USUARIO:SENHA@HOST_DO_PROVEDOR:3306/NOME_DO_BANCO?ssl=true
+```
+
+O provedor precisa aceitar conexões de fora (alguns pedem liberar o IP; a Cube fica em Virginia, EUA). Prefira um provedor nos EUA: banco longe deixa cada página mais lenta.
+
 ## 2. Backend
 
 1. Novo projeto Python, ligado ao GitHub `aureliosousaif-ops/sitevendas_bot`, pasta **`backend`**.

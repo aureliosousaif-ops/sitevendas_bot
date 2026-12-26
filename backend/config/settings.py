@@ -1,7 +1,7 @@
 """Configurações do backend Nickzinha Bot (variáveis em backend/.env)."""
 import os
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management.utils import get_random_secret_key
@@ -62,6 +62,13 @@ def database_from_url(url: str) -> dict:
             # READ COMMITTED: recomendado pelo Django; evita leituras antigas nos locks de pagamento/pedido.
             "isolation_level": "read committed",
         }
+        # Banco externo: ?ssl=true (ou ?ssl-mode=REQUIRED / ?sslmode=require) liga a conexão cifrada.
+        query = {k.lower(): v.lower() for k, v in parse_qsl(parts.query)}
+        if query.get("ssl") in ("true", "1") or query.get("ssl-mode", query.get("sslmode")) in ("required", "require", "verify_ca", "verify_identity"):
+            import ssl
+
+            ca = ssl.get_default_verify_paths().cafile
+            config["OPTIONS"]["ssl"] = {"ca": ca} if ca else {"check_hostname": False}
         config["TEST"] = {"CHARSET": "utf8mb4", "COLLATION": "utf8mb4_unicode_ci"}
     return config
 

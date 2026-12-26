@@ -1,6 +1,6 @@
 /**
- * Mascote oficial Nickzinha. Todas as variações são recortes da arte de referência oficial
- * (docs/mascote-referencia.webp) — nunca substituir por outra personagem.
+ * Mascote oficial Nickzinha. Todas as variações são recortes da arte oficial (o arquivo original
+ * foi removido do repositório) — nunca substituir por outra personagem.
  */
 export const MASCOT = {
   hero: { src: "/mascot/nickzinha-hero-v3.webp", w: 900, h: 990 },

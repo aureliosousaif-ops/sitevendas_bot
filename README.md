@@ -1,8 +1,8 @@
 # Nickzinha Bot — Loja de bots para WhatsApp
 
 Plataforma comercial completa: site público, catálogo dinâmico, checkout com Mercado Pago (Pix e Checkout Pro),
-área do cliente e painel administrativo. A mascote oficial é a Nickzinha (arte de referência em
-`docs/mascote-referencia.webp`).
+área do cliente e painel administrativo. A mascote oficial é a Nickzinha (recortes em
+`frontend/public/mascot/`).
 
 ```
 nick_si/

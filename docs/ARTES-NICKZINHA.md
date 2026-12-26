@@ -1,6 +1,6 @@
 # Novas artes da Nickzinha
 
-O site usa recortes da arte oficial (`docs/mascote-referencia.webp`). Para ter poses novas no mesmo estilo,
+O site usa recortes da arte oficial (`frontend/public/mascot/`; a arte original foi removida a pedido do dono). Para ter poses novas no mesmo estilo,
 gere numa ferramenta de imagem (Midjourney, Leonardo, Ideogram, Bing Image Creator…) **anexando a arte oficial
 como referência de personagem** e use os prompts abaixo.
 

@@ -23,6 +23,18 @@ def env_list(name: str, default: str) -> list[str]:
     return [item.strip() for item in env(name, default).split(",") if item.strip()]
 
 
+def use_pymysql_if_needed() -> None:
+    """Sem mysqlclient (que exige compilar com libmysqlclient), usa o PyMySQL, que é Python puro.
+    Hospedagens em contêiner, como a Cube Hosting, costumam não ter as bibliotecas de compilação."""
+    try:
+        import MySQLdb  # noqa: F401
+    except ImportError:
+        import pymysql
+
+        pymysql.version_info = (2, 2, 1, "final", 0)  # versão mínima que o Django 5.2 verifica
+        pymysql.install_as_MySQLdb()
+
+
 def database_from_url(url: str) -> dict:
     """Vazio = SQLite local. Aceita mysql://user:senha@host:3306/banco ou postgres://user:senha@host:5432/banco."""
     if not url:
@@ -43,6 +55,7 @@ def database_from_url(url: str) -> dict:
         "CONN_HEALTH_CHECKS": True,
     }
     if engine == "mysql":
+        use_pymysql_if_needed()
         config["OPTIONS"] = {
             "charset": "utf8mb4",  # acentos e emojis
             "init_command": "SET sql_mode='STRICT_TRANS_TABLES'",

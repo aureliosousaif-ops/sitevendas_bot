@@ -1,3 +1,6 @@
+import getpass
+import os
+
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
@@ -10,11 +13,17 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--email", required=True)
-        parser.add_argument("--password", required=True)
+        parser.add_argument(
+            "--password",
+            help="Evite: fica no histórico. Sem ele, usa a variável ADMIN_PASSWORD ou pergunta a senha.",
+        )
         parser.add_argument("--name", default="Administrador")
         parser.add_argument("--role", choices=["owner", "developer"], default="owner", help="owner = proprietário, developer = desenvolvedor")
 
     def handle(self, *args, email, password, name, role, **options):
+        password = password or os.environ.get("ADMIN_PASSWORD") or getpass.getpass("Senha: ")
+        if not password:
+            raise CommandError("Informe a senha.")
         user = User.objects.filter(email__iexact=email).first()
         try:
             validate_password(password, user or User(email=email, name=name))

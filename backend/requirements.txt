@@ -2,7 +2,7 @@ Django>=5.2,<5.3
 djangorestframework
 django-filter
 psycopg[binary]  # PostgreSQL (opcional)
-mysqlclient  # MySQL 8.0.13+
+PyMySQL  # MySQL 8.0.13+ (Python puro; usa mysqlclient se ele estiver instalado)
 Pillow
 requests
 cryptography

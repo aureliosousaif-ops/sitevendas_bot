@@ -9,7 +9,9 @@ const display = Chakra_Petch({ variable: "--font-display", subsets: ["latin"], w
 const body = Plus_Jakarta_Sans({ variable: "--font-body", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  // A hospedagem só entrega as variáveis quando o site inicia, depois do build que pré-renderiza a
+  // página inicial; por isso o domínio oficial é o padrão (prévias de link precisam de URL pública).
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://nickzinha.cubehost.dev"),
   title: { default: "Nickzinha Bot — Seu WhatsApp, muito mais inteligente", template: "%s · Nickzinha Bot" },
   description:
     "Soluções inteligentes para automatizar seu atendimento, simplificar tarefas e transformar a maneira como você utiliza o WhatsApp.",

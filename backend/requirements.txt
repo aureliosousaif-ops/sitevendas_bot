@@ -1,0 +1,11 @@
+Django>=5.2,<5.3
+djangorestframework
+django-filter
+psycopg[binary]  # PostgreSQL (opcional)
+mysqlclient  # MySQL 8.0.13+
+Pillow
+requests
+cryptography
+python-dotenv
+gunicorn
+whitenoise

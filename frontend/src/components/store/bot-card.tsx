@@ -2,11 +2,12 @@ import Link from "next/link";
 import { ArrowUpRight, Check } from "lucide-react";
 import { HoverCard } from "@/components/motion/reveal";
 import { MASCOT } from "@/components/brand/mascot-assets";
-import { media, money } from "@/lib/format";
+import { botImage } from "@/components/brand/art-assets";
+import { money } from "@/lib/format";
 import type { BotListItem } from "@/lib/types";
 
 export function BotCard({ bot }: { bot: BotListItem }) {
-  const img = media(bot.image);
+  const img = botImage(bot);
   return (
     <HoverCard className="h-full">
       <Link
@@ -15,7 +16,7 @@ export function BotCard({ bot }: { bot: BotListItem }) {
       >
         <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-violet/30 via-ink-3 to-pink/25">
           {img ? (
-            // eslint-disable-next-line @next/next/no-img-element -- mídia vem do backend
+            // eslint-disable-next-line @next/next/no-img-element -- mídia do backend ou capa da marca
             <img src={img} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-105" />
           ) : (
             // Sem imagem cadastrada: usa a mascote como capa padrão da marca

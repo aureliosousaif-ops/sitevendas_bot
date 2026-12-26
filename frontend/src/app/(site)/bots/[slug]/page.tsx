@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, BookOpen, Check, ExternalLink, ListChecks, MonitorSmartphone, PlayCircle, Plug } from "lucide-react";
 import { serverGet } from "@/lib/server-api";
 import { media } from "@/lib/format";
+import { botImage, botShareImage } from "@/components/brand/art-assets";
 import { PlanCard } from "@/components/store/plan-card";
 import { FaqList } from "@/components/site/faq-list";
 import { Reveal } from "@/components/motion/reveal";
@@ -22,14 +23,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { slug } = await params;
   const bot = await serverGet<BotDetail>(`catalog/bots/${encodeURIComponent(slug)}/`);
   if (!bot) return { title: "Bot não encontrado" };
-  return { title: bot.name, description: bot.tagline, openGraph: { images: bot.image ? [media(bot.image)!] : undefined } };
+  return { title: bot.name, description: bot.tagline, openGraph: { images: [botShareImage(bot)] } };
 }
 
 export default async function BotPage({ params }: { params: Params }) {
   const { slug } = await params;
   const bot = await serverGet<BotDetail>(`catalog/bots/${encodeURIComponent(slug)}/`);
   if (!bot) notFound();
-  const img = media(bot.image);
+  const img = botImage(bot);
 
   return (
     <div className="relative pt-24 sm:pt-28">

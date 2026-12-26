@@ -13,7 +13,8 @@ export const metadata: Metadata = {
   title: { default: "Nickzinha Bot — Seu WhatsApp, muito mais inteligente", template: "%s · Nickzinha Bot" },
   description:
     "Soluções inteligentes para automatizar seu atendimento, simplificar tarefas e transformar a maneira como você utiliza o WhatsApp.",
-  openGraph: { images: ["/mascot/nickzinha-erro.webp"], locale: "pt_BR", type: "website", siteName: "Nickzinha Bot" },
+  openGraph: { images: [{ url: "/art/og-home.jpg", width: 1200, height: 630, alt: "Nickzinha Bot: seu grupo, no controle" }], locale: "pt_BR", type: "website", siteName: "Nickzinha Bot" },
+  twitter: { card: "summary_large_image", images: ["/art/og-home.jpg"] },
 };
 
 export const viewport: Viewport = { themeColor: "#09090d" };

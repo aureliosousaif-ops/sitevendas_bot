@@ -7,10 +7,11 @@ import { BadgePercent, Lock, MessageCircle, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/providers/auth-provider";
 import { MascotLoader, MascotMessage } from "@/components/brand/mascot";
+import { botImage } from "@/components/brand/art-assets";
 import { CheckoutSteps } from "@/components/store/checkout-steps";
 import { FormError, SubmitButton } from "@/components/forms/field";
 import { api, ApiError } from "@/lib/api";
-import { media, money, periodSuffix } from "@/lib/format";
+import { money, periodSuffix } from "@/lib/format";
 import type { Order, Plan } from "@/lib/types";
 
 type PlanWithBot = Plan & {
@@ -129,7 +130,7 @@ function CheckoutStart() {
   const subtotal = isDaily ? String(Number(plan.price) * (days ?? 0)) : isSupport ? String(parseMoney(amount)) : plan.price;
   const discount = couponRes?.valid ? couponRes.discount : "0";
   const total = couponRes?.valid ? couponRes.total : subtotal;
-  const img = media(plan.bot.image);
+  const img = botImage(plan.bot);
 
   return (
     <>

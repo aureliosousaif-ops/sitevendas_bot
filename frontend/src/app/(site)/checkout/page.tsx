@@ -272,7 +272,7 @@ function CheckoutStart() {
           <div className="flex gap-4">
             <div className="size-16 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-violet/40 to-pink/40">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img ?? "/mascot/nickzinha-face-v2.webp"} alt="" className="size-full object-cover" />
+              <img src={img ?? "/mascot/nickzinha-face-v4.webp"} alt="" className="size-full object-cover" />
             </div>
             <div className="min-w-0">
               <p className="font-display font-semibold text-white">{plan.bot.name}</p>

@@ -68,9 +68,10 @@ cd frontend; npx tsc --noEmit; npm run lint; npm run build
 
 Todas as imagens saem da arte oficial (`docs/mascote-referencia.webp`), geradas pelos scripts `docs/logo.py` e
 `docs/mascot.py` (Pillow) no mesmo estilo neon: moldura violeta→rosa, coroa e brilhos.
-- Logo: `frontend/public/brand/nickzinha-logo-v2.png`, favicon `src/app/icon.png` e `apple-icon.png`.
-- Mascote (`frontend/public/mascot/`): `hero-v2` e `bust-v2` (retrato emoldurado), `avatar-v2` (redondo),
-  `face-v2` (capa padrão) e `erro` (arte completa “Comando inválido”, usada na 404 e em erros).
+- Logo: `frontend/public/brand/nickzinha-logo-v4.webp`, favicon `src/app/icon.png` e `apple-icon.png`.
+- Mascote (`frontend/public/mascot/`): `hero-v5` e `bust-v4` (artes compostas), `avatar-v4` (redondo),
+  `face-v4` (capa padrão) e `hero-v3` (recorte limpo, base da intro). Artes de vitrine em `frontend/public/art/`
+  (prévia de link, capas dos bots e `erro.webp`, usada na 404 e em erros). Mapa em `components/brand/`.
 - Versões anteriores ficam em `docs/mascote-antigo/`. Ao trocar uma imagem, mude o sufixo (`-v3`) para o
   navegador não mostrar a versão em cache.
 

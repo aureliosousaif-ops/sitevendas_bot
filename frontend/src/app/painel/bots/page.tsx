@@ -27,7 +27,7 @@ export default function MeusBots() {
             <Link key={s.id} href={`/painel/bots/${s.id}`} className="glow-border group flex gap-4 rounded-2xl p-5">
               <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-violet/40 to-pink/40">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={botImage(s.bot) ?? "/mascot/nickzinha-face-v2.webp"} alt="" className="size-full object-cover" />
+                <img src={botImage(s.bot) ?? "/mascot/nickzinha-face-v4.webp"} alt="" className="size-full object-cover" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">

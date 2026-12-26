@@ -53,7 +53,7 @@ export function Intro() {
           <div className="nb-intro-stage" aria-hidden="true">
             <div className="nb-intro-hero">
               <div className="nb-intro-halo" />
-              <Image src={MASCOT.hero.src} width={MASCOT.hero.w} height={MASCOT.hero.h} alt="" priority sizes="(max-width: 640px) 70vw, 380px" className="nb-intro-char" />
+              <Image src={MASCOT.character.src} width={MASCOT.character.w} height={MASCOT.character.h} alt="" priority sizes="(max-width: 640px) 70vw, 380px" className="nb-intro-char" />
             </div>
             <div className="nb-intro-brand">
               <p className="nb-intro-logo font-display">NICKZINHA BOT</p>

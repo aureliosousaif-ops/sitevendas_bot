@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 /** Símbolo: a própria Nickzinha (recorte da arte oficial) com anel nas cores da marca. */
 export function LogoMark({ size = 40, className }: { size?: number; className?: string }) {
-  return <Image src="/brand/nickzinha-logo-v2.png" alt="" width={size} height={size} className={cn("shrink-0", className)} priority />;
+  return <Image src="/brand/nickzinha-logo-v4.webp" alt="" width={size} height={size} className={cn("shrink-0", className)} priority />;
 }
 
 export function Logo({ className, href = "/" }: { className?: string; href?: string }) {

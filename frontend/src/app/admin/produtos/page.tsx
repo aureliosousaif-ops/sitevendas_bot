@@ -42,7 +42,7 @@ export default function Produtos() {
               <Td>
                 <div className="flex items-center gap-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={media(b.image) ?? "/mascot/nickzinha-face-v2.webp"} alt="" className="size-10 rounded-lg object-cover" />
+                  <img src={media(b.image) ?? "/mascot/nickzinha-face-v4.webp"} alt="" className="size-10 rounded-lg object-cover" />
                   <div><p className="font-medium text-white">{b.name}</p><p className="line-clamp-1 text-xs text-white/45">{b.tagline}</p></div>
                 </div>
               </Td>

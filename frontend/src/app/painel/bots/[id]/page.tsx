@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { use } from "react";
-import { ArrowLeft, BookOpen, ExternalLink, Headphones } from "lucide-react";
+import { ArrowLeft, BookOpen, ExternalLink, Headphones, RefreshCw } from "lucide-react";
 import { MascotMessage } from "@/components/brand/mascot";
-import { AsyncState, Card, StatusBadge, btnGhost } from "@/components/dashboard/ui";
+import { AsyncState, Card, StatusBadge, btnGhost, btnPrimary } from "@/components/dashboard/ui";
 import { useApi } from "@/lib/use-api";
 import { date, periodSuffix } from "@/lib/format";
 import type { Subscription } from "@/lib/types";
@@ -14,7 +14,7 @@ const STATUS_MSG: Record<string, string> = {
   active: "Seu bot está ativo. Qualquer dúvida, é só chamar o suporte.",
   suspended: "Esta contratação está suspensa. Fale com o suporte para entender o motivo.",
   cancelled: "Esta contratação foi cancelada.",
-  expired: "O período desta contratação terminou. Você pode renovar contratando novamente.",
+  expired: "O período desta contratação terminou. Renove com Pix para voltar a usar.",
 };
 
 export default function BotContratado({ params }: { params: Promise<{ id: string }> }) {
@@ -48,6 +48,7 @@ export default function BotContratado({ params }: { params: Promise<{ id: string
               <Card><h2 className="font-display font-semibold text-white">Requisitos</h2><p className="mt-3 whitespace-pre-line text-sm text-white/75">{s.bot.requirements}</p></Card>
             )}
             <div className="flex flex-wrap gap-3">
+              {s.can_renew && <Link href={`/painel/renovar/${s.id}`} className={btnPrimary}><RefreshCw className="size-4" /> Renovar com Pix</Link>}
               {s.bot.documentation_url && <a href={s.bot.documentation_url} target="_blank" rel="noopener noreferrer" className={btnGhost}><BookOpen className="size-4" /> Documentação <ExternalLink className="size-3.5" /></a>}
               <Link href={`/painel/suporte?assunto=${encodeURIComponent(`Ativação ${s.bot.name} (${s.order_number})`)}`} className={btnGhost}><Headphones className="size-4" /> Pedir ajuda</Link>
             </div>

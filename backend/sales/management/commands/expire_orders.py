@@ -38,7 +38,7 @@ class Command(BaseCommand):
         reminded = 0
         for sub in soon:
             days_left = max(1, (sub.expires_at - now).days)
-            notify(sub.user, "Seu plano vence em breve", f"{sub.bot.name} vence em {days_left} dia(s). Renove pelo site para não ficar sem o bot.", "subscription", f"/bots/{sub.bot.slug}")
+            notify(sub.user, "Seu plano vence em breve", f"{sub.bot.name} vence em {days_left} dia(s). Toque para renovar com Pix em um clique.", "subscription", f"/painel/renovar/{sub.pk}")
             sub.expiry_reminded_at = now
             sub.save(update_fields=["expiry_reminded_at"])
             reminded += 1
@@ -48,6 +48,6 @@ class Command(BaseCommand):
         for sub in expired:
             sub.status = Subscription.Status.EXPIRED
             sub.save(update_fields=["status"])
-            notify(sub.user, "Plano vencido", f"{sub.bot.name} venceu. Renove pelo site para voltar a usar.", "subscription", f"/bots/{sub.bot.slug}")
+            notify(sub.user, "Plano vencido", f"{sub.bot.name} venceu. Toque para renovar com Pix e voltar a usar.", "subscription", f"/painel/renovar/{sub.pk}")
             subscriptions += 1
         self.stdout.write(f"Pedidos expirados: {orders}. Avisos de vencimento: {reminded}. Assinaturas expiradas: {subscriptions}.")

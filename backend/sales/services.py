@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils import timezone
 
 from accounts.models import notify, notify_admins
@@ -92,7 +92,7 @@ def plan_price(plan: Plan, days: int | None = None, amount: Decimal | None = Non
 @transaction.atomic
 def create_order(
     user, plan: Plan, coupon_code: str = "", activation_whatsapp: str = "",
-    days: int | None = None, amount: Decimal | None = None,
+    days: int | None = None, amount: Decimal | None = None, renews: Subscription | None = None,
 ) -> tuple[Order, bool]:
     unit_price, days = plan_price(plan, days, amount)
     if plan.billing_period == Plan.Period.SUPPORT:
@@ -106,6 +106,7 @@ def create_order(
         unit_price=unit_price,
         days=days,
         total=total,
+        renews=renews,
         created_at__gte=timezone.now() - timedelta(minutes=30),
     ).first()
     if existing:
@@ -134,8 +135,10 @@ def create_order(
         days=days,
         discount=discount,
         total=total,
+        renews=renews,
     )
-    if plan.billing_period != Plan.Period.SUPPORT:
+    # Renovação: o cliente acabou de pedir; o aviso dele vem quando o Pix for pago.
+    if renews is None and plan.billing_period != Plan.Period.SUPPORT:
         notify(user, "Pedido criado", f"Pedido {order.number} ({order.bot_name}) aguardando pagamento.", "order", f"/checkout/{order.uuid}")
     notify_admins("Novo pedido", f"{user.name or user.email} criou o pedido {order.number}: {order.bot_name}, {money_br(total)}.", "/admin/pedidos")
     if total == ZERO:  # cupom de 100%: não há o que cobrar
@@ -150,6 +153,74 @@ def add_months(value: datetime, months: int) -> datetime:
     return value.replace(year=year, month=month, day=min(value.day, calendar.monthrange(year, month)[1]))
 
 
+class RenewError(Exception):
+    pass
+
+
+def renewal_blocker(sub: Subscription) -> str:
+    """Motivo de a contratação não poder ser renovada pelo site ("" = pode)."""
+    if sub.status not in Subscription.RENEWABLE_STATUSES:
+        return "Esta contratação não pode ser renovada pelo site. Fale com o suporte."
+    if sub.order.billing_period not in Subscription.RENEWABLE_PERIODS:
+        return "Este plano não tem renovação."
+    if active_plan(sub.order.plan_id) is None:
+        return "Este plano não está mais à venda. Escolha outro na página do bot."
+    return ""
+
+
+@transaction.atomic
+def renew_subscription(user, sub: Subscription) -> tuple[Order, bool]:
+    """Pedido de renovação com o mesmo plano (e os mesmos dias, no plano por dia), pelo preço atual."""
+    # Trava a contratação: dois cliques ao mesmo tempo não geram dois pedidos.
+    sub = Subscription.objects.select_for_update().select_related("order").get(pk=sub.pk)
+    if reason := renewal_blocker(sub):
+        raise RenewError(reason)
+    open_order = (
+        Order.objects.filter(renews=sub, status__in=Order.PAYABLE, created_at__gte=timezone.now() - timedelta(hours=Order.EXPIRY_HOURS))
+        .order_by("-created_at")
+        .first()
+    )
+    if open_order:
+        return open_order, False
+    plan = active_plan(sub.order.plan_id)
+    days = sub.order.days if plan.billing_period == Plan.Period.DAILY else None
+    if days is not None:
+        days = max(days, plan.min_days)
+    try:
+        return create_order(user, plan, activation_whatsapp=sub.order.activation_whatsapp, days=days, renews=sub)
+    except PriceError as exc:
+        raise RenewError(f"{exc} Escolha o plano na página do bot.") from exc
+
+
+def period_end(order: Order, start: datetime) -> datetime | None:
+    if order.billing_period == Plan.Period.DAILY and order.days:
+        return start + timedelta(days=order.days)
+    months = MONTHS.get(order.billing_period)
+    return add_months(start, months) if months else None
+
+
+def _fulfill_renewal(order: Order, now: datetime) -> None:
+    sub = Subscription.objects.select_for_update().select_related("bot").get(pk=order.renews_id)
+    # Pagou antes de vencer: soma a partir do vencimento, sem perder dias.
+    start = max(sub.expires_at, now) if sub.expires_at else now
+    sub.expires_at = period_end(order, start)
+    sub.expiry_reminded_at = None
+    fields = ["expires_at", "expiry_reminded_at"]
+    if sub.status == Subscription.Status.EXPIRED:
+        sub.status = Subscription.Status.ACTIVE
+        fields.append("status")
+    sub.save(update_fields=fields)
+    until = timezone.localtime(sub.expires_at).strftime("%d/%m/%Y")
+    notify(order.user, "Plano renovado", f"{sub.bot.name} foi renovado até {until}. Obrigado!", "payment", f"/painel/bots/{sub.pk}")
+    notify_admins(
+        "Renovação paga",
+        f"{order.user.name or order.user.email} renovou {order.bot_name} ({money_br(order.total)}, pedido {order.number}) até {until}."
+        + ("" if sub.status == Subscription.Status.ACTIVE else f" Atenção: a contratação está {sub.get_status_display().lower()}."),
+        "/admin/pedidos",
+        email=True,
+    )
+
+
 def fulfill_order(order: Order) -> None:
     """Marca como pago e cria a assinatura. Chamar com o pedido travado, uma única vez."""
     now = timezone.now()
@@ -161,16 +232,15 @@ def fulfill_order(order: Order) -> None:
     order.save(update_fields=["status", "paid_at", "updated_at"])
     if order.coupon_id and reservation_released:
         Coupon.objects.filter(pk=order.coupon_id).update(used_count=F("used_count") + 1)
+    if order.renews_id:
+        _fulfill_renewal(order, now)
+        return
     if order.billing_period == Plan.Period.SUPPORT:
         # Apoio: só agradece. Não cria assinatura nem pede ativação.
         notify(order.user, "Obrigado pelo apoio!", f"Recebemos seu apoio de R$ {order.total:.2f}. Valeu! 💜", "payment")
         notify_admins("Novo apoio", f"{order.user.name or order.user.email} apoiou com {money_br(order.total)} (pedido {order.number}).", "/admin/pedidos", email=True)
         return
-    months = MONTHS.get(order.billing_period)
-    if order.billing_period == Plan.Period.DAILY and order.days:
-        expires_at = now + timedelta(days=order.days)
-    else:
-        expires_at = add_months(now, months) if months else None
+    expires_at = period_end(order, now)
     subscription, _ = Subscription.objects.get_or_create(
         order=order,
         defaults={
@@ -210,7 +280,9 @@ def revoke_order(order: Order) -> None:
         return
     order.status = Order.Status.REFUNDED
     order.save(update_fields=["status", "updated_at"])
-    Subscription.objects.filter(order=order).exclude(status=Subscription.Status.CANCELLED).update(
+    # Renovação reembolsada suspende a contratação que ela estendeu.
+    affected = Q(order=order) | Q(pk=order.renews_id) if order.renews_id else Q(order=order)
+    Subscription.objects.filter(affected).exclude(status=Subscription.Status.CANCELLED).update(
         status=Subscription.Status.SUSPENDED
     )
     notify(order.user, "Pedido reembolsado", f"O pedido {order.number} foi reembolsado.", "payment")

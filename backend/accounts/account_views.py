@@ -3,11 +3,13 @@ from django.db.models import Sum
 from django.shortcuts import get_object_or_404
 from rest_framework.generics import ListAPIView, RetrieveAPIView
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from core.api import money
+from core.api import Conflict, money
 from payments.models import Payment
 from payments.serializers import AccountPaymentSerializer
+from sales import services as sales_services
 from sales.models import Order, Subscription
 from sales.serializers import OrderSerializer, SubscriptionSerializer
 
@@ -45,6 +47,21 @@ class SubscriptionListView(SubscriptionQuerysetMixin, ListAPIView):
 
 class SubscriptionDetailView(SubscriptionQuerysetMixin, RetrieveAPIView):
     pass
+
+
+class SubscriptionRenewView(APIView):
+    """Cria (ou devolve, se já houver um em aberto) o pedido de renovação da contratação."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "pay"
+
+    def post(self, request, pk):
+        sub = get_object_or_404(Subscription.objects.select_related("order", "bot"), pk=pk, user=request.user)
+        try:
+            order, created = sales_services.renew_subscription(request.user, sub)
+        except sales_services.RenewError as exc:
+            raise Conflict(str(exc)) from exc
+        return Response(OrderSerializer(Order.objects.with_related().get(pk=order.pk)).data, status=201 if created else 200)
 
 
 class PaymentListView(ListAPIView):

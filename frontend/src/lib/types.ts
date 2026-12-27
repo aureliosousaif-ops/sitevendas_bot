@@ -104,6 +104,7 @@ export type Order = {
   paid_at: string | null;
   payments: Payment[];
   subscription_id: number | null;
+  is_renewal: boolean;
   customer?: { id: number; name: string; email: string };
 };
 
@@ -128,6 +129,7 @@ export type Subscription = {
   order_number: string;
   activation_notes: string;
   created_at: string;
+  can_renew: boolean;
 };
 
 export type Notification = { id: number; title: string; message: string; kind: string; link: string; is_read: boolean; created_at: string };

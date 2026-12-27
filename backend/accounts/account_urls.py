@@ -8,6 +8,7 @@ urlpatterns = [
     path("overview/", views.OverviewView.as_view()),
     path("subscriptions/", views.SubscriptionListView.as_view()),
     path("subscriptions/<int:pk>/", views.SubscriptionDetailView.as_view()),
+    path("subscriptions/<int:pk>/renew/", views.SubscriptionRenewView.as_view()),
     path("payments/", views.PaymentListView.as_view()),
     path("notifications/", views.NotificationListView.as_view()),
     path("notifications/summary/", views.NotificationSummaryView.as_view()),

@@ -302,7 +302,7 @@ function PaidState({ order }: { order: Order }) {
   const { user } = useAuth();
   const settings = useApi<SiteSettings>("site/settings/");
   const phone = settings.data?.support_whatsapp;
-  const wa = phone
+  const wa = phone && !order.is_renewal
     ? whatsappLink(
         phone,
         [
@@ -326,9 +326,11 @@ function PaidState({ order }: { order: Order }) {
         <div className="hud-in grid items-center gap-8 bg-gradient-to-br from-[#2a0f2a] via-[#160d1f] to-[#0d0b12] p-8 sm:p-12 md:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
         <div>
           <CheckCircle2 className="size-12 text-emerald-300" />
-          <h2 className="mt-5 text-3xl font-bold text-white sm:text-4xl">Pagamento confirmado!</h2>
+          <h2 className="mt-5 text-3xl font-bold text-white sm:text-4xl">{order.is_renewal ? "Plano renovado!" : "Pagamento confirmado!"}</h2>
           <p className="mt-3 max-w-lg text-white/75">
-            Seu pedido <strong>{order.number}</strong> do <strong>{order.bot_name}</strong> foi aprovado pelo Mercado Pago. {order.activation_whatsapp
+            Seu pedido <strong>{order.number}</strong> do <strong>{order.bot_name}</strong> foi aprovado pelo Mercado Pago. {order.is_renewal
+              ? "A nova validade já aparece na sua contratação. Não precisa fazer mais nada: o bot continua no mesmo grupo."
+              : order.activation_whatsapp
               ? <>O dono vai ativar o VIP no número <strong>+{order.activation_whatsapp}</strong>. Se quiser, confirme pelo WhatsApp.</>
               : "Agora mande o link de convite do seu grupo no WhatsApp do dono: ele coloca a Nickzinha no grupo e ativa o bot para você."}
           </p>

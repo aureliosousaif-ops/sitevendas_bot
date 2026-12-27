@@ -17,12 +17,19 @@ class OrderSerializer(serializers.ModelSerializer):
         fields = [
             "id", "number", "status", "status_label", "bot_name", "bot_slug", "plan_name",
             "billing_period", "unit_price", "discount", "total", "coupon_code", "created_at",
-            "paid_at", "payments", "subscription_id", "activation_whatsapp", "days",
+            "paid_at", "payments", "subscription_id", "activation_whatsapp", "days", "is_renewal",
         ]
 
+    is_renewal = serializers.SerializerMethodField()
+
     def get_subscription_id(self, obj):
+        if obj.renews_id:
+            return obj.renews_id
         subscription = getattr(obj, "subscription", None)
         return subscription.pk if subscription else None
+
+    def get_is_renewal(self, obj):
+        return obj.renews_id is not None
 
 
 class OrderCreateSerializer(serializers.Serializer):
@@ -65,8 +72,15 @@ class SubscriptionSerializer(serializers.ModelSerializer):
         model = Subscription
         fields = [
             "id", "bot", "plan_name", "billing_period", "status", "status_label", "starts_at",
-            "expires_at", "order_number", "activation_notes", "created_at",
+            "expires_at", "order_number", "activation_notes", "created_at", "can_renew",
         ]
+
+    can_renew = serializers.SerializerMethodField()
+
+    def get_can_renew(self, obj):
+        from .services import renewal_blocker
+
+        return not renewal_blocker(obj)
 
     def get_bot(self, obj):
         bot = obj.bot

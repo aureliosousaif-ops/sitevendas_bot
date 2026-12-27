@@ -21,6 +21,7 @@ const PERIODS = [
   { value: "yearly", label: "Anual" },
   { value: "daily", label: "Por dia (preço = valor de cada dia)" },
   { value: "support", label: "Apoio de valor livre (preço = mínimo)" },
+  { value: "coins", label: "Moedas (preço = cada 10 mil moedas)" },
 ];
 const PERIOD_LABEL = Object.fromEntries(PERIODS.map((p) => [p.value, p.label]));
 
@@ -28,7 +29,7 @@ const PLAN_FIELDS: FieldDef[] = [
   { name: "name", label: "Nome do plano", required: true },
   { name: "billing_period", label: "Cobrança", type: "select", options: PERIODS, required: true },
   { name: "price", label: "Preço (R$)", type: "decimal", required: true },
-  { name: "min_days", label: "Mínimo de dias (só plano por dia)", type: "number", defaultValue: 15 },
+  { name: "min_days", label: "Mínimo de dias (plano por dia) ou de pacotes de 10 mil (moedas)", type: "number", defaultValue: 15 },
   { name: "order", label: "Ordem", type: "number", defaultValue: 0 },
   { name: "description", label: "Descrição", type: "textarea" },
   { name: "features", label: "Recursos do plano", type: "list" },

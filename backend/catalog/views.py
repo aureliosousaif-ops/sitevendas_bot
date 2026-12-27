@@ -19,13 +19,13 @@ def public_bots():
     return (
         Bot.objects.filter(is_active=True)
         .annotate(
-            # "A partir de": plano por dia conta o mínimo de dias; apoio não é preço de contratação.
+            # "A partir de": plano por dia conta o mínimo de dias; apoio e moedas não são preço de contratação.
             starting_price=Min(
                 Case(
                     When(plans__billing_period=Plan.Period.DAILY, then=F("plans__price") * F("plans__min_days")),
                     default=F("plans__price"),
                 ),
-                filter=ACTIVE_PLAN & ~Q(plans__billing_period=Plan.Period.SUPPORT),
+                filter=ACTIVE_PLAN & ~Q(plans__billing_period__in=(Plan.Period.SUPPORT, Plan.Period.COINS)),
             ),
             plans_count=Count("plans", filter=ACTIVE_PLAN),
         )

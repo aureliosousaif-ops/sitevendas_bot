@@ -11,7 +11,7 @@ import { botImage } from "@/components/brand/art-assets";
 import { CheckoutSteps } from "@/components/store/checkout-steps";
 import { FormError, SubmitButton } from "@/components/forms/field";
 import { api, ApiError } from "@/lib/api";
-import { money, periodSuffix } from "@/lib/format";
+import { COINS_PER_PACK, coins, money, periodSuffix } from "@/lib/format";
 import type { Order, Plan } from "@/lib/types";
 
 type PlanWithBot = Plan & {
@@ -46,6 +46,7 @@ function CheckoutStart() {
   const [whatsapp, setWhatsapp] = useState("");
   const [days, setDays] = useState<number | null>(null); // plano por dia
   const [amount, setAmount] = useState("7,00"); // apoio de valor livre
+  const [packs, setPacks] = useState<number | null>(null); // moedas: pacotes de 10 mil
   const [qtyError, setQtyError] = useState<string | null>(null);
   const [whatsappError, setWhatsappError] = useState<string | null>(null);
   const [couponRes, setCouponRes] = useState<CouponResult | null>(null);
@@ -59,6 +60,7 @@ function CheckoutStart() {
       .then((p) => {
         setPlan(p);
         if (p.billing_period === "daily") setDays(p.min_days);
+        if (p.billing_period === "coins") setPacks(p.min_days);
         if (p.billing_period === "support") setAmount(Number(p.price).toFixed(2).replace(".", ","));
       })
       .catch((e) => setLoadError(e instanceof ApiError && e.status === 404 ? "Este plano não está mais disponível." : (e as Error).message));
@@ -70,7 +72,7 @@ function CheckoutStart() {
     if (!coupon.trim()) return;
     setChecking(true);
     try {
-      const r = await api<CouponResult>("orders/validate-coupon/", { method: "POST", body: { plan_id: planId, coupon_code: coupon.trim(), ...(days ? { days } : {}) } });
+      const r = await api<CouponResult>("orders/validate-coupon/", { method: "POST", body: { plan_id: planId, coupon_code: coupon.trim(), ...(days ? { days } : {}), ...(packs ? { packs } : {}) } });
       setCouponRes(r);
       if (r.valid) toast.success(r.message || "Cupom aplicado!");
     } catch (e) {
@@ -83,9 +85,13 @@ function CheckoutStart() {
   async function createOrder(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const asksWhatsapp = plan?.bot.asks_activation_whatsapp;
+    const asksWhatsapp = plan?.bot.asks_activation_whatsapp || plan?.billing_period === "coins";
     if (plan?.billing_period === "daily" && (!days || days < plan.min_days)) {
       setQtyError(`Escolha pelo menos ${plan.min_days} dias.`);
+      return;
+    }
+    if (plan?.billing_period === "coins" && (!packs || packs < plan.min_days)) {
+      setQtyError(`Escolha pelo menos ${coins(plan.min_days * COINS_PER_PACK)} moedas.`);
       return;
     }
     if (plan?.billing_period === "support" && parseMoney(amount) < Number(plan.price)) {
@@ -108,14 +114,15 @@ function CheckoutStart() {
           coupon_code: couponRes?.valid ? coupon.trim() : "",
           ...(asksWhatsapp ? { activation_whatsapp: whatsapp } : {}),
           ...(plan?.billing_period === "daily" ? { days } : {}),
+          ...(plan?.billing_period === "coins" ? { packs } : {}),
           ...(plan?.billing_period === "support" ? { amount: parseMoney(amount).toFixed(2) } : {}),
         },
       });
       router.push(`/checkout/${order.id}`);
     } catch (err) {
-      const data = err instanceof ApiError ? (err.data as { activation_whatsapp?: string[]; days?: string[]; amount?: string[] } | null) : null;
+      const data = err instanceof ApiError ? (err.data as { activation_whatsapp?: string[]; days?: string[]; amount?: string[]; packs?: string[] } | null) : null;
       if (data?.activation_whatsapp?.[0]) setWhatsappError(data.activation_whatsapp[0]);
-      else if (data?.days?.[0] || data?.amount?.[0]) setQtyError((data.days ?? data.amount)![0]);
+      else if (data?.days?.[0] || data?.amount?.[0] || data?.packs?.[0]) setQtyError((data.days ?? data.amount ?? data.packs)![0]);
       else setError((err as Error).message);
       setSubmitting(false);
     }
@@ -127,7 +134,9 @@ function CheckoutStart() {
 
   const isDaily = plan.billing_period === "daily";
   const isSupport = plan.billing_period === "support";
-  const subtotal = isDaily ? String(Number(plan.price) * (days ?? 0)) : isSupport ? String(parseMoney(amount)) : plan.price;
+  const isCoins = plan.billing_period === "coins";
+  const asksWhatsapp = plan.bot.asks_activation_whatsapp || isCoins;
+  const subtotal = isDaily ? String(Number(plan.price) * (days ?? 0)) : isCoins ? String(Number(plan.price) * (packs ?? 0)) : isSupport ? String(parseMoney(amount)) : plan.price;
   const discount = couponRes?.valid ? couponRes.discount : "0";
   const total = couponRes?.valid ? couponRes.total : subtotal;
   const img = botImage(plan.bot);
@@ -185,6 +194,40 @@ function CheckoutStart() {
                   </p>
                 </fieldset>
               )}
+              {isCoins && (
+                <fieldset>
+                  <legend className="mb-1.5 text-sm font-medium text-white/80">Quantas moedas?</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {[plan.min_days, 5, 10, 50, 100].filter((n, i, a) => n >= plan.min_days && a.indexOf(n) === i).map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => { setPacks(n); setCouponRes(null); setQtyError(null); }}
+                        aria-pressed={packs === n}
+                        className={`btn-cut h-11 px-4 font-display text-sm font-semibold ${packs === n ? "bg-pink text-white" : "bg-white/[0.07] text-white hover:bg-white/[0.14]"}`}
+                      >
+                        {coins(n * COINS_PER_PACK)}
+                      </button>
+                    ))}
+                  </div>
+                  <label htmlFor="packs" className="mt-3 block text-xs text-white/55">Ou digite quantos pacotes de 10 mil ({plan.min_days} a 1000)</label>
+                  <input
+                    id="packs"
+                    type="number"
+                    inputMode="numeric"
+                    min={plan.min_days}
+                    max={1000}
+                    value={packs ?? ""}
+                    onChange={(e) => { setPacks(e.target.value ? Math.min(1000, Math.max(0, Math.floor(Number(e.target.value)))) : null); setCouponRes(null); setQtyError(null); }}
+                    aria-invalid={!!qtyError}
+                    aria-describedby="packs-hint"
+                    className="mt-1.5 h-12 w-40 rounded-xl border border-white/10 bg-white/[0.03] px-4 text-sm text-white focus:border-pink/60 focus:outline-none focus:ring-2 focus:ring-pink/25 aria-invalid:border-red-400/70"
+                  />
+                  <p id="packs-hint" className={`mt-1.5 text-xs ${qtyError ? "text-red-300" : "text-white/50"}`} role={qtyError ? "alert" : undefined}>
+                    {qtyError ?? `${coins((packs ?? 0) * COINS_PER_PACK)} moedas. ${money(plan.price)} a cada 10 mil.`}
+                  </p>
+                </fieldset>
+              )}
               {isSupport && (
                 <fieldset>
                   <legend className="mb-1.5 text-sm font-medium text-white/80">Quanto você quer apoiar?</legend>
@@ -221,7 +264,7 @@ function CheckoutStart() {
                   </p>
                 </fieldset>
               )}
-              {plan.bot.asks_activation_whatsapp && (
+              {asksWhatsapp && (
                 <div>
                   <label htmlFor="activation-whatsapp" className="mb-1.5 flex items-center gap-2 text-sm font-medium text-white/80">
                     <MessageCircle className="size-4 text-pink" aria-hidden /> Seu número de WhatsApp
@@ -240,7 +283,7 @@ function CheckoutStart() {
                     placeholder="(63) 99999-9999"
                   />
                   <p id="activation-whatsapp-hint" className={`mt-1.5 text-xs ${whatsappError ? "text-red-300" : "text-white/50"}`} role={whatsappError ? "alert" : undefined}>
-                    {whatsappError ?? "O VIP é ativado neste número assim que o pagamento for aprovado."}
+                    {whatsappError ?? (isCoins ? "As moedas são entregues neste número, no grupo do bot, depois que o pagamento for aprovado." : "O VIP é ativado neste número assim que o pagamento for aprovado.")}
                   </p>
                 </div>
               )}
@@ -262,7 +305,7 @@ function CheckoutStart() {
                 {couponRes && <p className={`mt-1.5 text-xs ${couponRes.valid ? "text-emerald-300" : "text-red-300"}`} role="status">{couponRes.message}</p>}
               </div>}
               <FormError message={error} />
-              <SubmitButton loading={submitting} className="w-full">{isSupport ? `Apoiar com ${money(total)}` : "Confirmar e ir para o pagamento"}</SubmitButton>
+              <SubmitButton loading={submitting} className="w-full">{isSupport ? `Apoiar com ${money(total)}` : isCoins ? `Comprar por ${money(total)}` : "Confirmar e ir para o pagamento"}</SubmitButton>
             </form>
           )}
           <p className="flex items-center gap-2 text-xs text-white/45"><Lock className="size-3.5" /> O valor é sempre calculado pelo nosso servidor. Pagamento processado pelo Mercado Pago.</p>
@@ -276,18 +319,18 @@ function CheckoutStart() {
             </div>
             <div className="min-w-0">
               <p className="font-display font-semibold text-white">{plan.bot.name}</p>
-              <p className="text-sm text-white/60">{isDaily || isSupport ? plan.name : `Plano ${plan.name}`}</p>
+              <p className="text-sm text-white/60">{isDaily || isSupport || isCoins ? plan.name : `Plano ${plan.name}`}</p>
             </div>
           </div>
           <dl className="mt-6 space-y-3 border-t border-white/10 pt-6 text-sm">
             <div className="flex justify-between gap-3">
-              <dt className="text-white/60">{isSupport ? "Valor do apoio" : isDaily ? `${days ?? 0} dias × ${money(plan.price)}` : "Valor do plano"}</dt>
-              <dd className="text-white">{money(subtotal)} {!isDaily && !isSupport && <span className="text-white/45">{periodSuffix[plan.billing_period]}</span>}</dd>
+              <dt className="text-white/60">{isSupport ? "Valor do apoio" : isDaily ? `${days ?? 0} dias × ${money(plan.price)}` : isCoins ? `${coins((packs ?? 0) * COINS_PER_PACK)} moedas` : "Valor do plano"}</dt>
+              <dd className="text-white">{money(subtotal)} {!isDaily && !isSupport && !isCoins && <span className="text-white/45">{periodSuffix[plan.billing_period]}</span>}</dd>
             </div>
             {Number(discount) > 0 && <div className="flex justify-between"><dt className="text-white/60">Desconto</dt><dd className="text-emerald-300">− {money(discount)}</dd></div>}
             <div className="flex justify-between border-t border-white/10 pt-3 text-base"><dt className="font-semibold text-white">Total</dt><dd className="font-display text-xl font-bold text-white">{money(total)}</dd></div>
           </dl>
-          <p className="mt-6 flex items-start gap-2 text-xs text-white/50"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-pink" /> {isSupport ? "Obrigado por apoiar a Nickzinha! O pagamento é processado pelo Mercado Pago." : "A contratação só é liberada após a confirmação do pagamento pelo Mercado Pago."}</p>
+          <p className="mt-6 flex items-start gap-2 text-xs text-white/50"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-pink" /> {isSupport ? "Obrigado por apoiar a Nickzinha! O pagamento é processado pelo Mercado Pago." : isCoins ? "As moedas são entregues pelo dono depois da confirmação do pagamento pelo Mercado Pago." : "A contratação só é liberada após a confirmação do pagamento pelo Mercado Pago."}</p>
         </aside>
       </div>
     </>

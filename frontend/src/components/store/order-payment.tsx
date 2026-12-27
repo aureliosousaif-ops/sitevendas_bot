@@ -10,7 +10,7 @@ import { MascotAvatar, MascotFrame, MascotLoader, MascotMessage } from "@/compon
 import { CheckoutSteps } from "@/components/store/checkout-steps";
 import { FormError } from "@/components/forms/field";
 import { api, ApiError } from "@/lib/api";
-import { date, money, periodLabel, whatsappLink } from "@/lib/format";
+import { coins, date, money, periodLabel, whatsappLink } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
 import type { Order, Payment, SiteSettings } from "@/lib/types";
@@ -269,6 +269,7 @@ function OrderSummary({ order }: { order: Order }) {
 function orderPlanLabel(order: Order): string {
   if (order.billing_period === "daily") return `Por dia (${order.days ?? 0} dias)`;
   if (order.billing_period === "support") return order.plan_name;
+  if (order.billing_period === "coins") return `${coins(order.coins ?? 0)} moedas`;
   const same = order.plan_name.toLowerCase() === periodLabel[order.billing_period].toLowerCase();
   return same ? `Plano ${order.plan_name}` : `Plano ${order.plan_name} (${periodLabel[order.billing_period]})`;
 }
@@ -302,16 +303,17 @@ function PaidState({ order }: { order: Order }) {
   const { user } = useAuth();
   const settings = useApi<SiteSettings>("site/settings/");
   const phone = settings.data?.support_whatsapp;
+  const isCoins = order.billing_period === "coins";
   const wa = phone && !order.is_renewal
     ? whatsappLink(
         phone,
         [
-          order.activation_whatsapp ? "Olá! Acabei de pagar o VIP." : "Olá! Acabei de pagar e quero ativar a Nickzinha no meu grupo.",
+          isCoins ? "Olá! Acabei de comprar moedas." : order.activation_whatsapp ? "Olá! Acabei de pagar o VIP." : "Olá! Acabei de pagar e quero ativar a Nickzinha no meu grupo.",
           `Pedido: ${order.number}`,
           `Produto: ${order.bot_name} — ${orderPlanLabel(order)}`,
           `Valor: ${money(order.total)}`,
           user ? `Nome: ${user.name}` : "",
-          order.activation_whatsapp ? `Número para ativar o VIP: +${order.activation_whatsapp}` : "Link do grupo: ",
+          isCoins ? `Número para receber: +${order.activation_whatsapp}` : order.activation_whatsapp ? `Número para ativar o VIP: +${order.activation_whatsapp}` : "Link do grupo: ",
         ].filter(Boolean).join("\n"),
       )
     : null;
@@ -330,6 +332,8 @@ function PaidState({ order }: { order: Order }) {
           <p className="mt-3 max-w-lg text-white/75">
             Seu pedido <strong>{order.number}</strong> do <strong>{order.bot_name}</strong> foi aprovado pelo Mercado Pago. {order.is_renewal
               ? "A nova validade já aparece na sua contratação. Não precisa fazer mais nada: o bot continua no mesmo grupo."
+              : isCoins
+              ? <>O dono vai entregar suas <strong>{coins(order.coins ?? 0)} moedas</strong> no número <strong>+{order.activation_whatsapp}</strong>. Se quiser, avise pelo WhatsApp.</>
               : order.activation_whatsapp
               ? <>O dono vai ativar o VIP no número <strong>+{order.activation_whatsapp}</strong>. Se quiser, confirme pelo WhatsApp.</>
               : "Agora mande o link de convite do seu grupo no WhatsApp do dono: ele coloca a Nickzinha no grupo e ativa o bot para você."}
@@ -337,11 +341,11 @@ function PaidState({ order }: { order: Order }) {
           {wa && (
             <a href={wa} target="_blank" rel="noopener noreferrer" className="btn-cut mt-8 inline-flex min-h-14 w-full items-center justify-center gap-2.5 bg-[#25D366] px-7 py-3 text-center font-display text-base font-bold text-[#062b16] transition hover:brightness-110 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#062b16] sm:w-auto">
               <MessageCircle className="size-5" aria-hidden />
-              {order.activation_whatsapp ? "Confirmar VIP no WhatsApp" : "Enviar link do grupo no WhatsApp"}
+              {isCoins ? "Avisar no WhatsApp" : order.activation_whatsapp ? "Confirmar VIP no WhatsApp" : "Enviar link do grupo no WhatsApp"}
             </a>
           )}
           <div className={cn("flex flex-col gap-3 sm:flex-row", wa ? "mt-4" : "mt-8")}>
-            <Link href={order.subscription_id ? `/painel/bots/${order.subscription_id}` : "/painel/bots"} className="btn-cut inline-flex h-12 items-center justify-center bg-white px-7 font-display font-semibold text-ink hover:bg-blush">Ver minha contratação</Link>
+            {!isCoins && <Link href={order.subscription_id ? `/painel/bots/${order.subscription_id}` : "/painel/bots"} className="btn-cut inline-flex h-12 items-center justify-center bg-white px-7 font-display font-semibold text-ink hover:bg-blush">Ver minha contratação</Link>}
             <Link href="/painel/pedidos" className="btn-cut inline-flex h-12 items-center justify-center bg-white/10 px-7 font-display font-semibold text-white hover:bg-white/20">Meus pedidos</Link>
           </div>
         </div>

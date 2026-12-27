@@ -17,7 +17,7 @@ class OrderSerializer(serializers.ModelSerializer):
         fields = [
             "id", "number", "status", "status_label", "bot_name", "bot_slug", "plan_name",
             "billing_period", "unit_price", "discount", "total", "coupon_code", "created_at",
-            "paid_at", "payments", "subscription_id", "activation_whatsapp", "days", "is_renewal",
+            "paid_at", "payments", "subscription_id", "activation_whatsapp", "days", "coins", "is_renewal",
         ]
 
     is_renewal = serializers.SerializerMethodField()
@@ -38,6 +38,7 @@ class OrderCreateSerializer(serializers.Serializer):
     activation_whatsapp = serializers.CharField(max_length=30, required=False, allow_blank=True, allow_null=True)
     days = serializers.IntegerField(min_value=1, max_value=365, required=False, allow_null=True)
     amount = serializers.DecimalField(max_digits=10, decimal_places=2, required=False, allow_null=True)
+    packs = serializers.IntegerField(min_value=1, max_value=1000, required=False, allow_null=True)
 
     def validate_activation_whatsapp(self, value):
         digits = "".join(ch for ch in (value or "") if ch.isdigit())
@@ -55,6 +56,7 @@ class CouponCheckSerializer(serializers.Serializer):
     plan_id = serializers.IntegerField(min_value=1)
     coupon_code = serializers.CharField(max_length=200, required=False, allow_blank=True, allow_null=True)
     days = serializers.IntegerField(min_value=1, max_value=365, required=False, allow_null=True)
+    packs = serializers.IntegerField(min_value=1, max_value=1000, required=False, allow_null=True)
 
 
 class PaySerializer(serializers.Serializer):

@@ -76,6 +76,8 @@ class Order(models.Model):
     activation_whatsapp = models.CharField("WhatsApp para ativação", max_length=16, blank=True)
     # Plano por dia: quantos dias foram comprados (o valor é dias × preço do dia).
     days = models.PositiveIntegerField(null=True, blank=True)
+    # Plano de moedas: quantas moedas o dono deve entregar (pacotes × COINS_PER_PACK).
+    coins = models.PositiveBigIntegerField("moedas", null=True, blank=True)
     # Renovação: o pagamento estende esta contratação em vez de criar outra.
     renews = models.ForeignKey(
         "Subscription", null=True, blank=True, on_delete=models.PROTECT, related_name="renewals", verbose_name="renova"

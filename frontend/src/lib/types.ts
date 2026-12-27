@@ -6,7 +6,8 @@ export type User = { id: number; name: string; email: string; phone: string; is_
 export type Category = { id: number; name: string; slug: string; description: string; bot_count: number };
 
 /** daily: preço por dia, o cliente escolhe os dias (mín. min_days). support: apoio de valor livre (price = mínimo), sem plano. */
-export type BillingPeriod = "one_time" | "monthly" | "quarterly" | "yearly" | "daily" | "support";
+/** coins: price = valor de cada pacote de 10 mil moedas (mín. min_days pacotes), entregue pelo dono no WhatsApp. */
+export type BillingPeriod = "one_time" | "monthly" | "quarterly" | "yearly" | "daily" | "support" | "coins";
 
 export type Plan = {
   id: number;
@@ -100,6 +101,7 @@ export type Order = {
   activation_whatsapp: string;
   /** Plano por dia: quantos dias foram comprados. */
   days: number | null;
+  coins: number | null;
   created_at: string;
   paid_at: string | null;
   payments: Payment[];

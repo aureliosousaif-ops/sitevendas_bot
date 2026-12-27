@@ -32,14 +32,18 @@ class OrderListCreateView(ListAPIView):
         if plan is None:
             return Response({"plan_id": ["Plano indisponível."]}, status=400)
         whatsapp = serializer.validated_data.get("activation_whatsapp") or ""
-        if plan.bot.asks_activation_whatsapp and not whatsapp:
-            return Response({"activation_whatsapp": ["Informe o número de WhatsApp que vai receber a ativação."]}, status=400)
-        if not plan.bot.asks_activation_whatsapp:
+        is_coins = plan.billing_period == Plan.Period.COINS
+        asks_whatsapp = plan.bot.asks_activation_whatsapp or is_coins
+        if asks_whatsapp and not whatsapp:
+            what = "as moedas" if is_coins else "a ativação"
+            return Response({"activation_whatsapp": [f"Informe o número de WhatsApp que vai receber {what}."]}, status=400)
+        if not asks_whatsapp:
             whatsapp = ""
         try:
             order, _ = services.create_order(
                 request.user, plan, serializer.validated_data.get("coupon_code") or "", activation_whatsapp=whatsapp,
                 days=serializer.validated_data.get("days"), amount=serializer.validated_data.get("amount"),
+                packs=serializer.validated_data.get("packs"),
             )
         except services.PriceError as exc:
             return Response({exc.field: [str(exc)]}, status=400)
@@ -59,7 +63,10 @@ class ValidateCouponView(APIView):
         if plan.billing_period == Plan.Period.SUPPORT:
             return Response({"valid": False, "discount": "0.00", "total": money(plan.price), "message": "Apoio não aceita cupom."})
         try:
-            price, _ = services.plan_price(plan, serializer.validated_data.get("days"))
+            if plan.billing_period == Plan.Period.COINS:
+                price, _ = services.coins_price(plan, serializer.validated_data.get("packs"))
+            else:
+                price, _ = services.plan_price(plan, serializer.validated_data.get("days"))
         except services.PriceError as exc:
             return Response({exc.field: [str(exc)]}, status=400)
         try:

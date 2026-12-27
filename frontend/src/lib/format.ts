@@ -22,6 +22,7 @@ export const periodSuffix: Record<BillingPeriod, string> = {
   yearly: "/ano",
   daily: "/dia",
   support: "valor livre",
+  coins: "a cada 10 mil moedas",
 };
 
 /** Mídia do Django vem como URL absoluta do backend ou caminho /media/...; normaliza para passar pelo rewrite. */
@@ -44,4 +45,12 @@ export const periodLabel: Record<BillingPeriod, string> = {
   yearly: "Anual",
   daily: "Por dia",
   support: "Apoio",
+  coins: "Moedas",
 };
+
+export const COINS_PER_PACK = 10_000;
+
+/** 50000 → "50.000" */
+export function coins(n: number) {
+  return n.toLocaleString("pt-BR");
+}

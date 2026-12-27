@@ -72,6 +72,15 @@ class PriceError(Exception):
         self.field = field
 
 
+def coins_price(plan: Plan, packs: int | None) -> tuple[Decimal, int]:
+    """Plano de moedas: (valor, moedas). O valor é pacotes × preço do pacote."""
+    if not packs or packs < plan.min_days:
+        raise PriceError("packs", f"Escolha pelo menos {plan.min_days * Plan.COINS_PER_PACK:,} moedas.".replace(",", "."))
+    if packs > Plan.MAX_PACKS:
+        raise PriceError("packs", f"O máximo é {Plan.MAX_PACKS * Plan.COINS_PER_PACK:,} moedas por pedido.".replace(",", "."))
+    return (plan.price * packs).quantize(Decimal("0.01")), packs * Plan.COINS_PER_PACK
+
+
 def plan_price(plan: Plan, days: int | None = None, amount: Decimal | None = None) -> tuple[Decimal, int | None]:
     """Valor do pedido calculado no servidor: (preço, dias). Nunca confia em valor vindo da tela sem conferir."""
     if plan.billing_period == Plan.Period.DAILY:
@@ -93,8 +102,14 @@ def plan_price(plan: Plan, days: int | None = None, amount: Decimal | None = Non
 def create_order(
     user, plan: Plan, coupon_code: str = "", activation_whatsapp: str = "",
     days: int | None = None, amount: Decimal | None = None, renews: Subscription | None = None,
+    packs: int | None = None,
 ) -> tuple[Order, bool]:
-    unit_price, days = plan_price(plan, days, amount)
+    coins = None
+    if plan.billing_period == Plan.Period.COINS:
+        unit_price, coins = coins_price(plan, packs)
+        days = None
+    else:
+        unit_price, days = plan_price(plan, days, amount)
     if plan.billing_period == Plan.Period.SUPPORT:
         coupon_code = ""  # apoio não aceita cupom
     coupon, discount, total = apply_coupon(unit_price, coupon_code)
@@ -105,6 +120,7 @@ def create_order(
         coupon=coupon,
         unit_price=unit_price,
         days=days,
+        coins=coins,
         total=total,
         renews=renews,
         created_at__gte=timezone.now() - timedelta(minutes=30),
@@ -133,6 +149,7 @@ def create_order(
         billing_period=plan.billing_period,
         unit_price=unit_price,
         days=days,
+        coins=coins,
         discount=discount,
         total=total,
         renews=renews,
@@ -234,6 +251,24 @@ def fulfill_order(order: Order) -> None:
         Coupon.objects.filter(pk=order.coupon_id).update(used_count=F("used_count") + 1)
     if order.renews_id:
         _fulfill_renewal(order, now)
+        return
+    if order.billing_period == Plan.Period.COINS:
+        # Moedas: o dono entrega pelo bot no número informado. Não cria assinatura.
+        amount = f"{order.coins or 0:,}".replace(",", ".")
+        notify(
+            order.user,
+            "Pagamento confirmado",
+            f"Recebemos o pagamento das suas {amount} moedas (pedido {order.number}). O dono vai entregar no WhatsApp +{order.activation_whatsapp}.",
+            "payment",
+            f"/checkout/{order.uuid}",
+        )
+        notify_admins(
+            "Entregar moedas",
+            f"Pedido {order.number} pago: entregue {amount} moedas no WhatsApp +{order.activation_whatsapp} "
+            f"({order.user.name or order.user.email}, {money_br(order.total)}).",
+            "/admin/pedidos",
+            email=True,
+        )
         return
     if order.billing_period == Plan.Period.SUPPORT:
         # Apoio: só agradece. Não cria assinatura nem pede ativação.

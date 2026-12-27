@@ -65,6 +65,7 @@ class Plan(models.Model):
         YEARLY = "yearly", "Anual"
         DAILY = "daily", "Por dia"  # price = valor de cada dia; o cliente escolhe quantos dias (mínimo min_days)
         SUPPORT = "support", "Apoio"  # price = valor mínimo; o cliente escolhe o valor; não gera assinatura
+        COINS = "coins", "Moedas"  # price = valor de cada pacote de COINS_PER_PACK moedas; mínimo min_days pacotes; entrega manual
 
     bot = models.ForeignKey(Bot, on_delete=models.CASCADE, related_name="plans")
     name = models.CharField(max_length=80)
@@ -72,7 +73,7 @@ class Plan(models.Model):
     price = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("1.00"))])
     min_days = models.PositiveIntegerField(
         "mínimo de dias", default=15, validators=[MinValueValidator(1)],
-        help_text="Só para planos por dia.",
+        help_text="Plano por dia: mínimo de dias. Moedas: mínimo de pacotes.",
     )
     description = models.TextField(blank=True)
     features = models.JSONField(default=list, blank=True)
@@ -89,11 +90,18 @@ class Plan(models.Model):
 
     MAX_DAYS = 365
     MAX_SUPPORT = Decimal("10000.00")
+    COINS_PER_PACK = 10_000
+    MAX_PACKS = 1000
+
+    @property
+    def unit_quantity(self) -> bool:
+        """Planos em que o cliente escolhe a quantidade (dias ou pacotes) e o valor é quantidade × preço."""
+        return self.billing_period in (self.Period.DAILY, self.Period.COINS)
 
     @property
     def starting_total(self) -> Decimal:
         """Menor valor que se paga neste plano (plano por dia: o mínimo de dias)."""
-        return self.price * self.min_days if self.billing_period == self.Period.DAILY else self.price
+        return self.price * self.min_days if self.unit_quantity else self.price
 
 
 class BotFAQ(models.Model):

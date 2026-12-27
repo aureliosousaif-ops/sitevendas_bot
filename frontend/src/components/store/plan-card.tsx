@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Check, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { money, periodSuffix } from "@/lib/format";
+import { COINS_PER_PACK, coins, money, periodSuffix } from "@/lib/format";
 import type { Plan } from "@/lib/types";
 
 export function PlanCard({ plan, botSlug, botName }: { plan: Plan; botSlug: string; botName?: string }) {
@@ -25,6 +25,9 @@ export function PlanCard({ plan, botSlug, botName }: { plan: Plan; botSlug: stri
       {plan.billing_period === "daily" && (
         <p className="mt-1 text-sm text-white/55">Mínimo de {plan.min_days} dias ({money(String(Number(plan.price) * plan.min_days))})</p>
       )}
+      {plan.billing_period === "coins" && plan.min_days > 1 && (
+        <p className="mt-1 text-sm text-white/55">Mínimo de {coins(plan.min_days * COINS_PER_PACK)} moedas</p>
+      )}
       <ul className="mt-6 space-y-3">
         {plan.features.map((f) => (
           <li key={f} className="flex items-start gap-2.5 text-sm text-white/80">
@@ -39,9 +42,9 @@ export function PlanCard({ plan, botSlug, botName }: { plan: Plan; botSlug: stri
             "btn-cut inline-flex h-12 w-full items-center justify-center font-display text-sm font-semibold transition",
             hl ? "btn-neon text-white" : "bg-white/[0.07] text-white hover:bg-pink/20",
           )}
-          aria-label={`${plan.billing_period === "support" ? "Apoiar" : "Contratar"} ${botName ? botName + " — " : ""}${plan.name}`}
+          aria-label={`${plan.billing_period === "support" ? "Apoiar" : plan.billing_period === "coins" ? "Comprar" : "Contratar"} ${botName ? botName + " — " : ""}${plan.name}`}
         >
-          {plan.billing_period === "support" ? "Apoiar" : plan.billing_period === "daily" ? "Escolher os dias" : `Contratar${botSlug ? " agora" : ""}`}
+          {plan.billing_period === "support" ? "Apoiar" : plan.billing_period === "daily" ? "Escolher os dias" : plan.billing_period === "coins" ? "Comprar moedas" : `Contratar${botSlug ? " agora" : ""}`}
         </Link>
       </div>
     </div>

@@ -7,7 +7,7 @@ import { AsyncState, Pager, StatusBadge, Table, Td } from "@/components/dashboar
 import { Modal } from "@/components/admin/crud";
 import { useApi } from "@/lib/use-api";
 import { qs } from "@/lib/api";
-import { date, money } from "@/lib/format";
+import { coins, date, money } from "@/lib/format";
 import type { Order, Paginated } from "@/lib/types";
 
 const STATUS = [["", "Todos"], ["pending", "Pendente"], ["awaiting_payment", "Aguardando pagamento"], ["paid", "Pago"], ["cancelled", "Cancelado"], ["expired", "Expirado"], ["refunded", "Reembolsado"], ["partially_refunded", "Reembolso parcial"]];
@@ -53,9 +53,12 @@ export default function AdminPedidos() {
             <div><dt className="text-white/45">Cliente</dt><dd className="text-white">{open.customer?.name} · {open.customer?.email}</dd></div>
             <div><dt className="text-white/45">Status</dt><dd><StatusBadge status={open.status} label={open.status_label} /></dd></div>
             <div><dt className="text-white/45">Bot / plano</dt><dd className="text-white">{open.bot_name} · {open.plan_name}</dd></div>
+            {open.coins != null && (
+              <div><dt className="text-white/45">Moedas para entregar</dt><dd className="font-semibold text-white">{coins(open.coins)}</dd></div>
+            )}
             {open.activation_whatsapp && (
               <div>
-                <dt className="text-white/45">WhatsApp para ativar</dt>
+                <dt className="text-white/45">{open.coins != null ? "WhatsApp para entregar" : "WhatsApp para ativar"}</dt>
                 <dd>
                   <a href={`https://wa.me/${open.activation_whatsapp}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-blush hover:text-white">
                     +{open.activation_whatsapp}

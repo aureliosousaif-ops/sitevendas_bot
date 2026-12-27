@@ -109,7 +109,13 @@ export function GoogleButton({
   if (!clientId) return null;
   return (
     <div className="space-y-5">
-      <div ref={box} aria-busy={busy} className={`flex min-h-11 justify-center ${busy ? "pointer-events-none opacity-60" : ""}`} />
+      {/* color-scheme claro: com a página em "dark", o iframe do Google ganha fundo branco opaco. */}
+      <div
+        ref={box}
+        aria-busy={busy}
+        style={{ colorScheme: "light" }}
+        className={`flex min-h-11 justify-center ${busy ? "pointer-events-none opacity-60" : ""}`}
+      />
       {note && <p className="-mt-2 text-center text-xs text-white/50">{note}</p>}
       <div className="flex items-center gap-3 text-xs text-white/45" aria-hidden="true">
         <span className="h-px flex-1 bg-white/10" />

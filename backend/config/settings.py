@@ -236,11 +236,16 @@ LOGGING = {
 # Link de redefinição de senha vale 1 hora.
 PASSWORD_RESET_TIMEOUT = int(env("PASSWORD_RESET_TIMEOUT", "3600"))
 
-# E-mail (SMTP) — somente por variáveis de ambiente; sem EMAIL_HOST, e-mails vão para o console.
+# E-mail — somente por variáveis de ambiente. Ordem: BREVO_API_KEY (API HTTPS, para hospedagens que bloqueiam
+# SMTP, como a Cube) > EMAIL_HOST (SMTP) > console (só imprime, para desenvolvimento).
+BREVO_API_KEY = env("BREVO_API_KEY")
 EMAIL_HOST = env("EMAIL_HOST")
-EMAIL_BACKEND = (
-    "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST else "django.core.mail.backends.console.EmailBackend"
-)
+if BREVO_API_KEY:
+    EMAIL_BACKEND = "core.brevo_email.BrevoEmailBackend"
+elif EMAIL_HOST:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 EMAIL_PORT = int(env("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = env("EMAIL_HOST_USER")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")

@@ -104,8 +104,8 @@ export function OrderPayment({ orderId }: { orderId: string }) {
   return (
     <>
       <CheckoutSteps current={3} />
-      <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:gap-8">
-        <div className="space-y-5">
+      <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:gap-8">
+        <div className="min-w-0 space-y-5">
           {closed ? (
             <MascotMessage title={`Este pedido está ${order.status_label.toLowerCase()}.`} action={<Link href={`/bots/${order.bot_slug}`} className="text-sm font-semibold text-blush">Fazer um novo pedido</Link>}>
               Pedidos cancelados ou expirados não podem mais ser pagos.
@@ -189,7 +189,7 @@ function PixBox({ payment, onRefresh }: { payment: Payment; onRefresh: () => Pro
         </div>
         {payment.pix_expires_at && <p className="mt-1 text-sm text-white/50">O código vale até {date(payment.pix_expires_at, true)}.</p>}
 
-        <div className="mt-7 grid items-start gap-8 sm:grid-cols-[auto_1fr]">
+        <div className="mt-7 grid grid-cols-1 items-start gap-8 sm:grid-cols-[auto_minmax(0,1fr)]">
           {payment.pix_qr_code_base64 && (
             <div className="reticle mx-auto">
               <div className="bg-white p-3">
@@ -211,10 +211,10 @@ function PixBox({ payment, onRefresh }: { payment: Payment; onRefresh: () => Pro
         <div className="mt-8">
           <p id="pix-code-label" className="mb-2 text-sm font-medium text-white/80">Pix copia e cola</p>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <code aria-labelledby="pix-code-label" className="min-w-0 flex-1 truncate border border-white/10 bg-ink px-4 py-3.5 font-mono text-xs text-white/70">
+            <code aria-labelledby="pix-code-label" className="block min-w-0 flex-1 truncate border border-white/10 bg-ink px-4 py-3.5 font-mono text-xs text-white/70">
               {payment.pix_qr_code}
             </code>
-            <button onClick={copy} className="btn-neon inline-flex h-12 shrink-0 items-center justify-center gap-2 px-6 text-sm font-semibold text-white">
+            <button onClick={copy} className="btn-neon inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 px-6 text-sm font-semibold text-white sm:w-auto">
               {copied ? <Check className="size-4" /> : <Copy className="size-4" />} {copied ? "Copiado" : "Copiar código"}
             </button>
           </div>
@@ -240,7 +240,7 @@ function PixBox({ payment, onRefresh }: { payment: Payment; onRefresh: () => Pro
 
 function OrderSummary({ order }: { order: Order }) {
   return (
-    <aside className="hud h-fit lg:sticky lg:top-28" aria-label="Resumo do pedido">
+    <aside className="hud h-fit min-w-0 lg:sticky lg:top-28" aria-label="Resumo do pedido">
       <div className="hud-in p-6 sm:p-7">
         <div className="flex items-center gap-3">
           <MascotAvatar size={44} />
@@ -253,7 +253,7 @@ function OrderSummary({ order }: { order: Order }) {
           <div className="flex justify-between"><dt className="text-white/55">Pedido</dt><dd className="font-mono text-white/80">{order.number}</dd></div>
           <div className="flex justify-between"><dt className="text-white/55">Subtotal</dt><dd className="text-white">{money(order.unit_price)}</dd></div>
           {Number(order.discount) > 0 && <div className="flex justify-between"><dt className="text-white/55">Desconto {order.coupon_code && `(${order.coupon_code})`}</dt><dd className="text-emerald-300">− {money(order.discount)}</dd></div>}
-          {order.activation_whatsapp && <div className="flex justify-between gap-3"><dt className="text-white/55">Ativar no WhatsApp</dt><dd className="text-white">+{order.activation_whatsapp}</dd></div>}
+          {order.activation_whatsapp && <div className="flex flex-wrap justify-between gap-x-3"><dt className="text-white/55">{order.billing_period === "coins" ? "Entregar no WhatsApp" : "Ativar no WhatsApp"}</dt><dd className="text-white">+{order.activation_whatsapp}</dd></div>}
         </dl>
         <div className="mt-5 flex items-end justify-between border-t border-dashed border-white/15 pt-5">
           <span className="text-sm font-semibold text-white">Total</span>

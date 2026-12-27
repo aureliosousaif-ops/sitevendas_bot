@@ -37,6 +37,11 @@ type CouponResult = { valid: boolean; discount: string; total: string; message: 
 function CheckoutStart() {
   const sp = useSearchParams();
   const planId = Number(sp.get("plano"));
+  // key: trocar de plano sem sair da página recomeça o formulário (sem erro ou cupom do plano anterior).
+  return <CheckoutForm key={planId} planId={planId} />;
+}
+
+function CheckoutForm({ planId }: { planId: number }) {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const [plan, setPlan] = useState<PlanWithBot | null>(null);
@@ -144,8 +149,8 @@ function CheckoutStart() {
   return (
     <>
       <CheckoutSteps current={user ? 2 : 1} />
-      <div className="mt-10 grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
-        <div className="space-y-6">
+      <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+        <div className="min-w-0 space-y-6">
           {!user ? (
             <div className="glow-border rounded-3xl p-7">
               <h2 className="font-display text-lg font-semibold text-white">Entre para continuar</h2>

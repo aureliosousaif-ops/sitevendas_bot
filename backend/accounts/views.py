@@ -1,4 +1,6 @@
+from django.conf import settings
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.db import IntegrityError, transaction
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework.permissions import AllowAny
@@ -7,7 +9,8 @@ from rest_framework.throttling import ScopedRateThrottle, SimpleRateThrottle
 from rest_framework.views import APIView
 
 from . import password_reset
-from .models import notify, notify_admins
+from .google import GoogleTokenError, verify_id_token
+from .models import User, notify, notify_admins
 from .serializers import (
     ChangePasswordSerializer,
     LoginSerializer,
@@ -42,8 +45,7 @@ class RegisterView(AuthThrottled):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-        notify(user, "Bem-vindo(a)!", "Sua conta foi criada. Escolha um plano e coloque a Nickzinha no seu grupo.", "info", "/#planos")
-        notify_admins("Novo cliente", f"{user.name or user.email} criou uma conta.", "/admin/clientes")
+        _welcome(user)
         return Response(UserSerializer(user).data, status=201)
 
 
@@ -76,6 +78,67 @@ class LoginView(AuthThrottled):
             return Response({"detail": "E-mail ou senha inválidos."}, status=400)
         login(request, user)
         return Response(UserSerializer(user).data)
+
+
+class GoogleConfigView(APIView):
+    """O client ID do Google é público; vem daqui para o site não depender de variável no build."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        return Response({"client_id": settings.GOOGLE_CLIENT_ID or None})
+
+
+def _welcome(user):
+    notify(user, "Bem-vindo(a)!", "Sua conta foi criada. Escolha um plano e coloque a Nickzinha no seu grupo.", "info", "/#planos")
+    notify_admins("Novo cliente", f"{user.name or user.email} criou uma conta.", "/admin/clientes")
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class GoogleLoginView(AuthThrottled):
+    """Recebe o ID token do botão do Google, confere e abre a sessão (criando a conta se for nova)."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        credential = request.data.get("credential")
+        if not isinstance(credential, str) or not 20 < len(credential) < 8192:
+            return Response({"detail": "Login do Google inválido."}, status=400)
+        try:
+            info = verify_id_token(credential)
+        except GoogleTokenError as exc:
+            return Response({"detail": str(exc)}, status=400)
+
+        sub, email = str(info["sub"]), str(info["email"]).strip().lower()
+        created = False
+        user = User.objects.filter(google_sub=sub).first()
+        if user is None:
+            user = User.objects.filter(email__iexact=email).first()
+            if user is not None:
+                if user.google_sub and user.google_sub != sub:
+                    return Response({"detail": "Este e-mail já está ligado a outra conta Google."}, status=400)
+                user.google_sub = sub  # conta existente com o mesmo e-mail (confirmado pelo Google)
+                user.save(update_fields=["google_sub"])
+            else:
+                name = str(info.get("name") or info.get("given_name") or email.split("@")[0])[:150]
+                try:
+                    with transaction.atomic():
+                        user = User(email=email, name=name, google_sub=sub)
+                        user.set_unusable_password()  # pode criar uma senha depois em "Esqueci minha senha"
+                        user.save()
+                except IntegrityError:
+                    user = User.objects.filter(google_sub=sub).first() or User.objects.filter(email__iexact=email).first()
+                    if user is None:
+                        return Response({"detail": "Não foi possível entrar com o Google. Tente de novo."}, status=400)
+                else:
+                    created = True
+        if not user.is_active:
+            return Response({"detail": "Esta conta está desativada."}, status=400)
+        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        if created:
+            _welcome(user)
+        return Response(UserSerializer(user).data, status=201 if created else 200)
 
 
 class LogoutView(APIView):

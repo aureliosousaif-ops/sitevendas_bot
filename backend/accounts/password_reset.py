@@ -31,7 +31,8 @@ def _store_name() -> str:
 def send_reset_email(email: str) -> None:
     """Envia o link se houver conta ativa com o e-mail. Nunca revela ao chamador se a conta existe."""
     user = User.objects.filter(email__iexact=email.strip(), is_active=True).first()
-    if user is None or not user.has_usable_password():
+    # Conta criada pelo Google não tem senha: o link serve para criar a primeira.
+    if user is None or (not user.has_usable_password() and not user.google_sub):
         logger.info("password_reset requested for unknown or unusable account")
         return
     store = _store_name()

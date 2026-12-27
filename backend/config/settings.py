@@ -76,6 +76,9 @@ def database_from_url(url: str) -> dict:
 
 DEBUG = env_bool("DEBUG", False)
 SECRET_KEY = env("SECRET_KEY")
+
+# Login com Google: ID do cliente OAuth (tipo "Aplicativo da Web"). Vazio = botão do Google desligado.
+GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID")
 FIELD_ENCRYPTION_KEY = env("FIELD_ENCRYPTION_KEY")
 if not DEBUG and not (SECRET_KEY and FIELD_ENCRYPTION_KEY):
     raise ImproperlyConfigured("SECRET_KEY e FIELD_ENCRYPTION_KEY são obrigatórios com DEBUG=False.")

@@ -35,6 +35,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField("e-mail", unique=True)
     name = models.CharField("nome", max_length=150)
     phone = models.CharField("telefone", max_length=30, blank=True)
+    # Identificador fixo da conta Google ("sub"); o e-mail do Google pode mudar, ele não.
+    google_sub = models.CharField("conta Google", max_length=255, unique=True, null=True, blank=True, editable=False)
     is_staff = models.BooleanField(default=False)
     # Só proprietário e desenvolvedor entram no painel administrativo (além de is_staff).
     role = models.CharField("papel", max_length=20, choices=Role.choices, default=Role.CUSTOMER)
